@@ -27,6 +27,8 @@ Idempotency-Key: checkout-123
 - A new request returns `201 Created` and a transaction containing a generated ID and creation time.
 - Repeating the same request with the same key returns `200 OK` with the original transaction.
 - Reusing a key with a different request returns `409 Conflict`.
+- Each key expires after one hour; reuse after expiration creates a new transaction.
+- Expired entries are swept periodically while remaining available for lazy expiry replacement.
 - The key is required and limited to 128 characters. Amounts must be positive with at most two decimal places; currency must be a three-letter uppercase code.
 
 The in-memory store makes same-process concurrent requests with the same key atomic, but it is cleared when the application restarts and is not shared across instances. Use a persistent store with a unique idempotency-key constraint for production.
