@@ -31,6 +31,15 @@ Idempotency-Key: checkout-123
 
 The in-memory store makes same-process concurrent requests with the same key atomic, but it is cleared when the application restarts and is not shared across instances. Use a persistent store with a unique idempotency-key constraint for production.
 
+## Health and readiness
+
+Spring Boot Actuator exposes:
+
+- `GET /actuator/health` for overall application health.
+- `GET /actuator/health/readiness` for readiness probe status.
+
+Only the health actuator endpoint is exposed over HTTP. The readiness check reflects whether the application is ready to receive traffic; add dependency-specific health indicators if readiness should also depend on external services.
+
 ## Test
 
 ```shell

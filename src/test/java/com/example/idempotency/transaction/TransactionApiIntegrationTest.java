@@ -20,6 +20,19 @@ class TransactionApiIntegrationTest {
     private MockMvc mockMvc;
 
     @Test
+    void reportsHealthAndReadiness() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                        "/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                        "/actuator/health/readiness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
     void replaysTheOriginalTransactionForSameKeyAndRequest() throws Exception {
         String key = UUID.randomUUID().toString();
         String firstBody = """
