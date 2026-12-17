@@ -1,8 +1,14 @@
 package com.example.idempotency.transaction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -15,6 +21,31 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 
 class TransactionServiceTest {
+
+    @Test
+    void expiresAnIdempotencyKeyAfterOneHour() {
+        Instant start = Instant.parse("2026-01-01T00:00:00Z");
+        MutableClock clock = new MutableClock(start);
+        TransactionService service = new TransactionService(clock);
+        TransactionRequest request = new TransactionRequest(
+                new BigDecimal("12.50"),
+                "USD",
+                "Order 42");
+
+        CreateTransactionResult original = service.create("checkout-123", request);
+
+        clock.setInstant(start.plusSeconds(59 * 60));
+        CreateTransactionResult replay = service.create("checkout-123", request);
+        assertFalse(replay.created());
+        assertEquals(original.transaction().id(), replay.transaction().id());
+
+        clock.setInstant(start.plusSeconds(60 * 60));
+        CreateTransactionResult afterExpiry = service.create("checkout-123", request);
+        assertTrue(afterExpiry.created());
+        assertNotEquals(
+                original.transaction().id(),
+                afterExpiry.transaction().id());
+    }
 
     @Test
     void createsOnlyOneTransactionForConcurrentRequestsWithSameKey() throws Exception {
@@ -49,6 +80,34 @@ class TransactionServiceTest {
             assertEquals(1, results.stream().filter(CreateTransactionResult::created).count());
         } finally {
             executor.shutdownNow();
+        }
+    }
+
+    private static final class MutableClock extends Clock {
+
+        private Instant instant;
+
+        private MutableClock(Instant instant) {
+            this.instant = instant;
+        }
+
+        private void setInstant(Instant instant) {
+            this.instant = instant;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneId.of("UTC");
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return new MutableClock(instant);
+        }
+
+        @Override
+        public Instant instant() {
+            return instant;
         }
     }
 }

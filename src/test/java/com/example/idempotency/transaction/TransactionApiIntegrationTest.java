@@ -42,7 +42,7 @@ class TransactionApiIntegrationTest {
                 {"amount": 12.50, "currency": "USD", "description": "Order 42"}
                 """;
 
-        MvcResult first = mockMvc.perform(post("/api/transactions")
+        MvcResult initialResponse = mockMvc.perform(post("/api/transactions")
                         .header("Idempotency-Key", key)
                         .contentType("application/json")
                         .content(firstBody))
@@ -55,7 +55,7 @@ class TransactionApiIntegrationTest {
                         .content(replayBody))
                 .andExpect(status().isOk())
                 .andExpect(result -> org.junit.jupiter.api.Assertions.assertEquals(
-                        first.getResponse().getContentAsString(),
+                        initialResponse.getResponse().getContentAsString(),
                         result.getResponse().getContentAsString()));
     }
 
